@@ -64,11 +64,7 @@ export function useColumns(queue: string, status: string): QueueTableColumn[] {
       map.set(column, getColumnFromDefinition(t, { id: column, config: globalColumnConfig }));
     }
     for (const columnDef of columnDefinitions) {
-      if (columnDef.columnType === 'queue-number' || columnDef.id === 'queue-number') {
-        columnDef.config.visitQueueNumberAttributeUuid =
-          columnDef.config.visitQueueNumberAttributeUuid ?? visitQueueNumberAttributeUuid;
-      }
-      map.set(columnDef.id, getColumnFromDefinition(t, columnDef));
+      map.set(columnDef.id, getColumnFromDefinition(t, columnDef, visitQueueNumberAttributeUuid));
     }
     return map;
   }, [tableDefinition, columnDefinitions, globalColumnConfig, t, visitQueueNumberAttributeUuid]);
@@ -87,7 +83,11 @@ export function useColumns(queue: string, status: string): QueueTableColumn[] {
   return columns;
 }
 
-function getColumnFromDefinition(t: TFunction, columnDef: ColumnDefinition): QueueTableColumn {
+function getColumnFromDefinition(
+  t: TFunction,
+  columnDef: ColumnDefinition,
+  defaultQueueNumberAttributeUuid?: string,
+): QueueTableColumn {
   const { id, header, columnType } = columnDef;
 
   const translatedHeader = header ? t(header) : null;
@@ -100,11 +100,11 @@ function getColumnFromDefinition(t: TFunction, columnDef: ColumnDefinition): Que
       return queueTablePatientIdentifierColumn(id, translatedHeader ?? t('patientId', 'Patient Id'), columnDef.config);
     }
     case 'queue-number': {
-      return queueTableVisitAttributeQueueNumberColumn(
-        id,
-        translatedHeader ?? t('queueNumber', 'Queue Number'),
-        columnDef.config,
-      );
+      return queueTableVisitAttributeQueueNumberColumn(id, translatedHeader ?? t('queueNumber', 'Queue Number'), {
+        ...columnDef.config,
+        visitQueueNumberAttributeUuid:
+          columnDef.config.visitQueueNumberAttributeUuid ?? defaultQueueNumberAttributeUuid,
+      });
     }
     case 'patient-age': {
       return queueTablePatientAgeColumn(id, translatedHeader ?? t('age', 'Age'));
